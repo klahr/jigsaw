@@ -1,8 +1,8 @@
 .menu-toggle {
-  position: fixed;
+  position: absolute;
   top: 12px;
   right: 12px;
-  z-index: 200;
+  z-index: 500;
   width: 36px;
   height: 36px;
   display: flex;
@@ -26,7 +26,7 @@
 }
 
 .menu-overlay {
-  position: fixed;
+  position: absolute;
   inset: 0;
   background: var(--bg-overlay);
   z-index: 300;

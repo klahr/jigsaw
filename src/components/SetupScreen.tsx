@@ -7,8 +7,10 @@ const GRID_OPTIONS = [3, 4, 5, 6];
 export function SetupScreen() {
   const imageDataUrl = usePuzzleStore((s) => s.imageDataUrl);
   const gridSize = usePuzzleStore((s) => s.gridSize);
+  const enableRotation = usePuzzleStore((s) => s.enableRotation);
   const setImage = usePuzzleStore((s) => s.setImage);
   const setGridSize = usePuzzleStore((s) => s.setGridSize);
+  const setEnableRotation = usePuzzleStore((s) => s.setEnableRotation);
   const startPuzzle = usePuzzleStore((s) => s.startPuzzle);
   const fileRef = useRef<HTMLInputElement>(null);
   const [dragOver, setDragOver] = useState(false);
@@ -56,7 +58,7 @@ export function SetupScreen() {
           ) : (
             <div className="upload-prompt">
               <div className="upload-icon">+</div>
-              <p>Drop an image here or click to browse</p>
+              <p>Drop image or tap to browse</p>
             </div>
           )}
           <input
@@ -68,28 +70,48 @@ export function SetupScreen() {
           />
         </div>
 
-        <div className="grid-selector">
-          <label className="grid-label">Difficulty</label>
-          <div className="grid-options">
-            {GRID_OPTIONS.map((n) => (
-              <button
-                key={n}
-                className={`grid-btn ${gridSize === n ? 'active' : ''}`}
-                onClick={() => setGridSize(n)}
-              >
-                {['Easy', 'Medium', 'Hard', 'Expert'][n - 3]}
-              </button>
-            ))}
+        <div className="setup-controls">
+          <div className="grid-selector">
+            <label className="grid-label">Difficulty</label>
+            <div className="grid-options">
+              {GRID_OPTIONS.map((n) => (
+                <button
+                  key={n}
+                  className={`grid-btn ${gridSize === n ? 'active' : ''}`}
+                  onClick={() => setGridSize(n)}
+                >
+                  {['Easy', 'Medium', 'Hard', 'Expert'][n - 3]}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
 
-        <button
-          className="start-btn"
-          disabled={!imageDataUrl}
-          onClick={startPuzzle}
-        >
-          Start Puzzle
-        </button>
+          <div className="grid-selector">
+            <label className="grid-label">Rotation</label>
+            <div className="grid-options">
+              <button
+                className={`grid-btn ${!enableRotation ? 'active' : ''}`}
+                onClick={() => setEnableRotation(false)}
+              >
+                Off
+              </button>
+              <button
+                className={`grid-btn ${enableRotation ? 'active' : ''}`}
+                onClick={() => setEnableRotation(true)}
+              >
+                On
+              </button>
+            </div>
+          </div>
+
+          <button
+            className="start-btn"
+            disabled={!imageDataUrl}
+            onClick={startPuzzle}
+          >
+            Start Puzzle
+          </button>
+        </div>
       </div>
     </div>
   );

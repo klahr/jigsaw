@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { usePuzzleStore } from '../state/puzzleState.ts';
 import type { Theme } from '../state/puzzleState.ts';
 import './Menu.css';
@@ -11,6 +11,22 @@ const THEMES: { value: Theme; label: string }[] = [
 
 export function Menu() {
   const [open, setOpen] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(!!document.fullscreenElement);
+
+  useEffect(() => {
+    const onChange = () => setIsFullscreen(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', onChange);
+    return () => document.removeEventListener('fullscreenchange', onChange);
+  }, []);
+
+  const toggleFullscreen = useCallback(() => {
+    if (document.fullscreenElement) {
+      document.exitFullscreen();
+    } else {
+      document.documentElement.requestFullscreen();
+    }
+  }, []);
+
   const theme = usePuzzleStore((s) => s.theme);
   const phase = usePuzzleStore((s) => s.phase);
   const enableRotation = usePuzzleStore((s) => s.enableRotation);
@@ -59,6 +75,10 @@ export function Menu() {
                 Tap a piece to rotate 90°
               </p>
             </div>
+
+            <button className="menu-action" onClick={toggleFullscreen}>
+              {isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+            </button>
 
             {phase !== 'setup' && (
               <button className="menu-action" onClick={() => { resetToSetup(); setOpen(false); }}>

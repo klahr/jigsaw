@@ -17,10 +17,12 @@ html {
 }
 
 html,
-body,
-#root {
-  height: 100dvh;
+body {
+  height: 100%;
   width: 100%;
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
 }
 
 body {
@@ -30,15 +32,18 @@ body {
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  touch-action: manipulation;
+  touch-action: none;
   user-select: none;
   transition: background-color var(--transition-normal), color var(--transition-normal);
 }
 
 #root {
+  position: fixed;
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
 }
 
 button {

@@ -15,7 +15,8 @@ interface PieceProps {
   imageDataUrl: string;
 }
 
-const Piece = memo(function Piece({ piece, cellSize, overflow, pieceSize, boardWidth, boardHeight, imageDataUrl }: PieceProps) {
+/** Piece on the board (absolute positioned) */
+const BoardPiece = memo(function BoardPiece({ piece, cellSize, overflow, pieceSize, boardWidth, boardHeight, imageDataUrl }: PieceProps) {
   const rot = piece.rotation;
   return (
     <div
@@ -46,19 +47,53 @@ const Piece = memo(function Piece({ piece, cellSize, overflow, pieceSize, boardW
         viewBox={`0 0 ${pieceSize} ${pieceSize}`}
         style={{ clipPath: `path('${piece.scaledPath}')` }}
       >
-        <path
-          d={piece.scaledPath}
-          fill="none"
-          stroke="rgba(0,0,0,0.12)"
-          strokeWidth="4"
-        />
-        <path
-          d={piece.scaledPath}
-          fill="none"
-          stroke="rgba(0,0,0,0.05)"
-          strokeWidth="12"
-        />
+        <path d={piece.scaledPath} fill="none" stroke="rgba(0,0,0,0.12)" strokeWidth="4" />
+        <path d={piece.scaledPath} fill="none" stroke="rgba(0,0,0,0.05)" strokeWidth="12" />
       </svg>
+    </div>
+  );
+});
+
+/** Piece in the tray (inline flow) */
+const TrayPiece = memo(function TrayPiece({ piece, cellSize, overflow, pieceSize, boardWidth, boardHeight, imageDataUrl }: PieceProps) {
+  const rot = piece.rotation;
+  return (
+    <div
+      data-piece-id={piece.id}
+      className="tray-piece-wrapper"
+      style={{ width: pieceSize, height: pieceSize, flexShrink: 0 }}
+    >
+      <div
+        className="piece"
+        style={{
+          width: pieceSize,
+          height: pieceSize,
+          transform: `rotate(${rot}deg)`,
+          position: 'relative',
+        }}
+      >
+        <div
+          className="piece-image"
+          style={{
+            width: pieceSize,
+            height: pieceSize,
+            clipPath: `path('${piece.scaledPath}')`,
+            backgroundImage: `url(${imageDataUrl})`,
+            backgroundSize: `${boardWidth}px ${boardHeight}px`,
+            backgroundPosition: `${-(piece.col * cellSize) + overflow}px ${-(piece.row * cellSize) + overflow}px`,
+          }}
+        />
+        <svg
+          className="piece-edge"
+          width={pieceSize}
+          height={pieceSize}
+          viewBox={`0 0 ${pieceSize} ${pieceSize}`}
+          style={{ clipPath: `path('${piece.scaledPath}')` }}
+        >
+          <path d={piece.scaledPath} fill="none" stroke="rgba(0,0,0,0.12)" strokeWidth="4" />
+          <path d={piece.scaledPath} fill="none" stroke="rgba(0,0,0,0.05)" strokeWidth="12" />
+        </svg>
+      </div>
     </div>
   );
 });
@@ -74,35 +109,61 @@ export function PuzzleBoard() {
   const boardRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [cssScale, setCssScale] = useState(1);
+  const [landscape, setLandscape] = useState(false);
 
-  const trayHeight = Math.max(boardHeight, boardWidth) * 0.55;
-  const totalHeight = boardHeight + trayHeight;
+  // Tray needs to fit one piece (with overflow for tabs) + padding
+  const overflow = cellSize * 0.3;
+  const pieceSize = cellSize + overflow * 2;
 
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
     const compute = () => {
       const rect = el.getBoundingClientRect();
-      const availW = rect.width - 24;
-      const availH = rect.height - 24;
-      const s = Math.min(availW / boardWidth, availH / totalHeight, 1);
-      setCssScale(s);
+      const availW = rect.width - 4;
+      const availH = rect.height - 4;
+
+      // Reserve fixed pixel space for the tray (unscaled piece size will be scaled later)
+      // Try different scales and pick the one that leaves enough room for the tray
+      const tryLayout = (isLand: boolean) => {
+        if (isLand) {
+          // Board on left, tray on right
+          // scale * boardWidth + scale * pieceSize + gap <= availW
+          // scale * boardHeight <= availH
+          const s = Math.min(availW / (boardWidth + pieceSize + 8), availH / boardHeight);
+          return s;
+        } else {
+          // Board on top, tray on bottom
+          // scale * boardWidth <= availW
+          // scale * boardHeight + scale * pieceSize + gap <= availH
+          const s = Math.min(availW / boardWidth, availH / (boardHeight + pieceSize + 8));
+          return s;
+        }
+      };
+
+      const portScale = tryLayout(false);
+      const landScale = tryLayout(true);
+      const useLandscape = landScale > portScale;
+      setLandscape(useLandscape);
+      setCssScale(useLandscape ? landScale : portScale);
     };
     compute();
     const observer = new ResizeObserver(compute);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [boardWidth, totalHeight]);
+  }, [boardWidth, boardHeight, pieceSize]);
 
+  // Map client coords to board coords
   const toBoard = useCallback((clientX: number, clientY: number) => {
     const rect = boardRef.current?.getBoundingClientRect();
     if (!rect) return { x: 0, y: 0 };
     return {
-      x: (clientX - rect.left) * (boardWidth / rect.width),
-      y: (clientY - rect.top) * (totalHeight / rect.height),
+      x: (clientX - rect.left) / cssScale,
+      y: (clientY - rect.top) / cssScale,
     };
-  }, [boardWidth, totalHeight]);
+  }, [cssScale]);
 
+  // Drag from tray: piece becomes position:fixed following cursor, then placed on board
   const onPointerDown = useCallback((e: React.PointerEvent) => {
     const pieceEl = (e.target as HTMLElement).closest('[data-piece-id]') as HTMLElement | null;
     if (!pieceEl) return;
@@ -111,62 +172,127 @@ export function PuzzleBoard() {
     const piece = state.pieces.find((p) => p.id === pieceId);
     if (!piece || piece.placed) return;
 
-    e.preventDefault();
-    e.stopPropagation();
+    // For board pieces, prevent default immediately
+    if (!piece.inTray) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
 
+    const startX = e.clientX;
+    const startY = e.clientY;
     const overflow = state.cellSize * 0.3;
-    const board = toBoard(e.clientX, e.clientY);
+    const rot = piece.rotation;
     const liftX = -3;
     const liftY = -5;
-    const offsetX = board.x - piece.x;
-    const offsetY = board.y - piece.y;
-    const rot = piece.rotation;
-
-    let curX = piece.x;
-    let curY = piece.y;
     let didMove = false;
+    let dragActivated = !piece.inTray; // board pieces start drag immediately
+    let floatEl: HTMLElement | null = null;
 
-    pieceEl.classList.add('piece-dragging');
-    pieceEl.style.zIndex = '100';
-    pieceEl.style.transform = `translate(${curX - overflow + liftX}px, ${curY - overflow + liftY}px) rotate(${rot}deg)`;
+    let curX: number;
+    let curY: number;
+
+    if (piece.inTray) {
+      const b = toBoard(e.clientX, e.clientY);
+      curX = b.x - state.cellSize / 2;
+      curY = b.y - state.cellSize / 2;
+    } else {
+      curX = piece.x;
+      curY = piece.y;
+    }
+
+    const board = toBoard(e.clientX, e.clientY);
+    const offsetX = board.x - curX;
+    const offsetY = board.y - curY;
+
+    // For board pieces, set up float element immediately
+    if (!piece.inTray) {
+      floatEl = pieceEl;
+      floatEl.classList.add('piece-dragging');
+      floatEl.style.zIndex = '10000';
+      floatEl.style.transform = `translate(${curX - overflow + liftX}px, ${curY - overflow + liftY}px) rotate(${rot}deg)`;
+    }
+
+    const activateTrayDrag = () => {
+      dragActivated = true;
+      floatEl = pieceEl.querySelector('.piece')!.cloneNode(true) as HTMLElement;
+      floatEl.setAttribute('data-piece-id', String(piece.id));
+      floatEl.classList.add('piece', 'piece-dragging');
+      floatEl.style.position = 'absolute';
+      floatEl.style.top = '0';
+      floatEl.style.left = '0';
+      floatEl.style.zIndex = '10000';
+      floatEl.style.transform = `translate(${curX - overflow + liftX}px, ${curY - overflow + liftY}px) rotate(${rot}deg)`;
+      boardRef.current!.appendChild(floatEl);
+      pieceEl.style.opacity = '0.3';
+    };
 
     const onMove = (ev: PointerEvent) => {
-      if (!didMove) {
-        const dx = Math.abs(ev.clientX - e.clientX);
-        const dy = Math.abs(ev.clientY - e.clientY);
-        if (dx + dy > 4) didMove = true;
-        else return;
+      const dx = ev.clientX - startX;
+      const dy = ev.clientY - startY;
+
+      // For tray pieces, only activate drag when moving toward the board
+      if (piece.inTray && !dragActivated) {
+        const towardBoard = landscape ? dx < -10 : dy < -10;
+        const scrollDir = landscape ? Math.abs(dy) : Math.abs(dx);
+        // If scrolling along the tray, don't activate
+        if (scrollDir > 10 && !towardBoard) {
+          cleanup();
+          return;
+        }
+        if (!towardBoard) return;
+        // Activate: now we take over
+        ev.preventDefault();
+        activateTrayDrag();
       }
+
+      if (!dragActivated || !floatEl) return;
+
+      didMove = true;
       const b = toBoard(ev.clientX, ev.clientY);
       curX = b.x - offsetX;
       curY = b.y - offsetY;
-      pieceEl.style.transform = `translate(${curX - overflow + liftX}px, ${curY - overflow + liftY}px) rotate(${rot}deg)`;
+      floatEl.style.transform = `translate(${curX - overflow + liftX}px, ${curY - overflow + liftY}px) rotate(${rot}deg)`;
+    };
+
+    const cleanup = () => {
+      document.removeEventListener('pointermove', onMove);
+      document.removeEventListener('pointerup', onUp);
     };
 
     const onUp = () => {
-      pieceEl.classList.remove('piece-dragging');
+      if (!dragActivated || !floatEl) {
+        // Tap on tray piece = rotate
+        if (!didMove && usePuzzleStore.getState().enableRotation) {
+          usePuzzleStore.getState().rotatePiece(pieceId);
+        }
+        cleanup();
+        return;
+      }
 
+      floatEl.classList.remove('piece-dragging');
       const s = usePuzzleStore.getState();
 
       // Tap without moving = rotate 90°
       if (!didMove && s.enableRotation) {
-        pieceEl.style.zIndex = '';
+        if (piece.inTray) {
+          floatEl.remove();
+          pieceEl.style.opacity = '';
+        } else {
+          floatEl.style.zIndex = '';
+        }
         const p = s.pieces.find((pp) => pp.id === pieceId)!;
         const newRot = p.rotation + 90;
         const snapThreshold = s.cellSize * SNAP_THRESHOLD_RATIO;
         const willBeCorrectRot = newRot % 360 === 0;
-        const nearCorrectPos = Math.abs(p.x - p.correctX) < snapThreshold && Math.abs(p.y - p.correctY) < snapThreshold;
+        const nearCorrectPos = !p.inTray && Math.abs(p.x - p.correctX) < snapThreshold && Math.abs(p.y - p.correctY) < snapThreshold;
 
         if (willBeCorrectRot && nearCorrectPos) {
-          pieceEl.style.transform = `translate(${p.correctX - overflow}px, ${p.correctY - overflow}px) rotate(${newRot}deg)`;
           s.rotatePiece(pieceId);
           setTimeout(() => s.snapPiece(pieceId), 150);
         } else {
-          pieceEl.style.transform = `translate(${curX - overflow}px, ${curY - overflow}px) rotate(${newRot}deg)`;
-          setTimeout(() => s.rotatePiece(pieceId), 150);
+          s.rotatePiece(pieceId);
         }
-        document.removeEventListener('pointermove', onMove);
-        document.removeEventListener('pointerup', onUp);
+        cleanup();
         return;
       }
 
@@ -176,21 +302,23 @@ export function PuzzleBoard() {
       const finalY = curY;
       const isCorrectRotation = p.rotation % 360 === 0;
 
-      if (isCorrectRotation && Math.abs(finalX - p.correctX) < snapThreshold && Math.abs(finalY - p.correctY) < snapThreshold) {
-        pieceEl.style.zIndex = '';
-        pieceEl.style.transform = `translate(${p.correctX - overflow}px, ${p.correctY - overflow}px) rotate(${rot}deg)`;
-        setTimeout(() => s.snapPiece(pieceId), 150);
-      } else {
-        // Keep high z-index until state commits so it stays on top
-        pieceEl.style.transform = `translate(${finalX - overflow}px, ${finalY - overflow}px) rotate(${rot}deg)`;
-        setTimeout(() => {
-          s.movePiece(pieceId, finalX, finalY);
-          pieceEl.style.zIndex = '';
-        }, 150);
+      if (piece.inTray) {
+        floatEl.remove();
+        pieceEl.style.opacity = '';
       }
 
-      document.removeEventListener('pointermove', onMove);
-      document.removeEventListener('pointerup', onUp);
+      if (isCorrectRotation && Math.abs(finalX - p.correctX) < snapThreshold && Math.abs(finalY - p.correctY) < snapThreshold) {
+        if (!piece.inTray) floatEl.style.zIndex = '';
+        s.movePiece(pieceId, finalX, finalY);
+        setTimeout(() => s.snapPiece(pieceId), 50);
+      } else {
+        s.movePiece(pieceId, finalX, finalY);
+        if (!piece.inTray) {
+          setTimeout(() => { floatEl!.style.zIndex = ''; }, 150);
+        }
+      }
+
+      cleanup();
     };
 
     document.addEventListener('pointermove', onMove);
@@ -199,26 +327,37 @@ export function PuzzleBoard() {
 
   if (!imageDataUrl) return null;
 
-  const overflow = cellSize * 0.3;
-  const pieceSize = cellSize + overflow * 2;
+  const boardPieces = pieces.filter((p) => !p.inTray);
+  const trayPieces = pieces.filter((p) => p.inTray && !p.placed);
+
+  const scaledBoardW = boardWidth * cssScale;
+  const scaledBoardH = boardHeight * cssScale;
+  const scaledPiece = pieceSize * cssScale;
 
   return (
-    <div className="puzzle-container" ref={containerRef}>
+    <div
+      className={`puzzle-container ${landscape ? 'landscape' : 'portrait'}`}
+      ref={containerRef}
+      onPointerDown={onPointerDown}
+    >
       <div
-        className="puzzle-scaler"
-        style={{ transform: `scale(${cssScale})` }}
+        className="puzzle-board-wrapper"
+        style={{
+          width: scaledBoardW,
+          height: scaledBoardH,
+        }}
       >
         <div
           ref={boardRef}
           className="puzzle-board-area"
           style={{
             width: boardWidth,
-            height: totalHeight,
-            position: 'relative',
+            height: boardHeight,
+            transform: `scale(${cssScale})`,
+            transformOrigin: 'top left',
           }}
-          onPointerDown={onPointerDown}
         >
-          {/* Board grid outline */}
+          {/* Board grid */}
           <svg
             className="board-grid"
             width={boardWidth}
@@ -255,21 +394,36 @@ export function PuzzleBoard() {
             ))}
           </svg>
 
-          {/* Tray separator */}
-          <div
-            style={{
-              position: 'absolute',
-              top: boardHeight,
-              left: 8,
-              right: 8,
-              height: 1,
-              background: 'var(--board-grid)',
-            }}
-          />
+          {/* Board pieces */}
+          {boardPieces.map((piece) => (
+            <BoardPiece
+              key={piece.id}
+              piece={piece}
+              cellSize={cellSize}
+              overflow={overflow}
+              pieceSize={pieceSize}
+              boardWidth={boardWidth}
+              boardHeight={boardHeight}
+              imageDataUrl={imageDataUrl}
+            />
+          ))}
+        </div>
+      </div>
 
-          {/* Pieces */}
-          {pieces.map((piece) => (
-            <Piece
+      {/* Scrollable tray */}
+      <div
+        className="puzzle-tray"
+        style={landscape
+          ? { width: scaledPiece + 8, height: scaledBoardH }
+          : { height: scaledPiece + 8, width: scaledBoardW }
+        }
+      >
+        <div
+          className="tray-inner"
+          style={{ transform: `scale(${cssScale})`, transformOrigin: 'top left' }}
+        >
+          {trayPieces.map((piece) => (
+            <TrayPiece
               key={piece.id}
               piece={piece}
               cellSize={cellSize}

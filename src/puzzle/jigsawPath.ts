@@ -70,18 +70,29 @@ export type EdgeShapes = [top: EdgeShape, right: EdgeShape, bottom: EdgeShape, l
 
 export function buildPiecePath(edges: Edges, shapes: EdgeShapes): string {
   const [top, right, bottom, left] = edges;
-  const parts: string[] = ['M 0 0'];
-  parts.push(tabPath(0, 0, 1, 0, top, shapes[0]));
-  parts.push(tabPath(1, 0, 1, 1, right, shapes[1]));
-  parts.push(tabPath(1, 1, 0, 1, bottom, shapes[2]));
-  parts.push(tabPath(0, 1, 0, 0, left, shapes[3]));
+  const r = 0.03; // corner radius as fraction of edge
+  const parts: string[] = [
+    `M ${r} 0`,
+  ];
+  // Top edge → top-right corner
+  parts.push(tabPath(r, 0, 1 - r, 0, top, shapes[0]));
+  parts.push(`Q 1 0 1 ${r}`);
+  // Right edge → bottom-right corner
+  parts.push(tabPath(1, r, 1, 1 - r, right, shapes[1]));
+  parts.push(`Q 1 1 ${1 - r} 1`);
+  // Bottom edge → bottom-left corner
+  parts.push(tabPath(1 - r, 1, r, 1, bottom, shapes[2]));
+  parts.push(`Q 0 1 0 ${1 - r}`);
+  // Left edge → top-left corner
+  parts.push(tabPath(0, 1 - r, 0, r, left, shapes[3]));
+  parts.push(`Q 0 0 ${r} 0`);
   parts.push('Z');
   return parts.join(' ');
 }
 
 export function buildScaledPath(edges: Edges, shapes: EdgeShapes, cellSize: number, overflow: number): string {
   const raw = buildPiecePath(edges, shapes);
-  return raw.replace(/([MLCZ])\s*/g, '\n$1 ').trim().split('\n').map((segment) => {
+  return raw.replace(/([MLCQZ])\s*/g, '\n$1 ').trim().split('\n').map((segment) => {
     const cmd = segment[0];
     if (cmd === 'Z') return 'Z';
     const nums = segment.slice(1).trim().split(/\s+/).map(Number);

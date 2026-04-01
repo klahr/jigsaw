@@ -34,7 +34,6 @@ interface PuzzleState {
   rotatePiece: (id: number) => void;
   snapPiece: (id: number) => void;
   resetToSetup: () => void;
-  shuffleUnplaced: () => void;
 }
 
 /** Max dimension for the board's longer side */
@@ -120,7 +119,7 @@ export const usePuzzleStore = create<PuzzleState>()(
           const order = state.moveCount + 1;
           return {
             pieces: state.pieces.map((p) =>
-              p.id === id && !p.placed ? { ...p, x, y, moveOrder: order } : p
+              p.id === id && !p.placed ? { ...p, x, y, moveOrder: order, inTray: false } : p
             ),
             moveCount: order,
             lastMovedId: id,
@@ -163,21 +162,6 @@ export const usePuzzleStore = create<PuzzleState>()(
         endTime: 0,
       }),
 
-      shuffleUnplaced: () => {
-        const { boardWidth, boardHeight, cellSize } = get();
-        const trayTop = boardHeight + 10;
-        const trayH = Math.max(boardHeight, boardWidth) * 0.55 - 20;
-        set((state) => ({
-          pieces: state.pieces.map((p) => {
-            if (p.placed) return p;
-            return {
-              ...p,
-              x: cellSize * 0.3 + Math.random() * (boardWidth - cellSize * 1.2),
-              y: trayTop + Math.random() * (trayH - cellSize),
-            };
-          }),
-        }));
-      },
     }),
     {
       name: 'jigsaw-storage',

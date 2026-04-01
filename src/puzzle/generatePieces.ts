@@ -14,6 +14,7 @@ export interface PieceData {
   y: number;
   rotation: number;  // 0, 90, 180, 270
   moveOrder: number; // higher = more recently moved
+  inTray: boolean;   // still in the tray (not dragged onto board)
   placed: boolean;
 }
 
@@ -111,6 +112,7 @@ export function generatePieces(
         y: scatterY,
         rotation: enableRotation ? [0, 90, 180, 270][Math.floor(rand() * 4)] : 0,
         moveOrder: 0,
+        inTray: true,
         placed: false,
       });
     }
