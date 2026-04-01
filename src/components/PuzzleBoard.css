@@ -53,6 +53,31 @@
   pointer-events: none;
 }
 
+.puzzle-complete {
+  animation: board-glow 3s ease-in-out;
+}
+
+@keyframes board-glow {
+  0% {
+    box-shadow: var(--board-shadow);
+  }
+  15% {
+    box-shadow:
+      0 0 20px rgba(255, 220, 100, 0.6),
+      0 0 40px rgba(255, 200, 50, 0.3),
+      0 0 80px rgba(255, 180, 30, 0.15);
+  }
+  85% {
+    box-shadow:
+      0 0 20px rgba(255, 220, 100, 0.6),
+      0 0 40px rgba(255, 200, 50, 0.3),
+      0 0 80px rgba(255, 180, 30, 0.15);
+  }
+  100% {
+    box-shadow: var(--board-shadow);
+  }
+}
+
 /* Scrollable tray */
 .puzzle-tray {
   flex-shrink: 0;

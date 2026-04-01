@@ -12,6 +12,10 @@ export function SetupScreen() {
   const setGridSize = usePuzzleStore((s) => s.setGridSize);
   const setEnableRotation = usePuzzleStore((s) => s.setEnableRotation);
   const startPuzzle = usePuzzleStore((s) => s.startPuzzle);
+  const history = usePuzzleStore((s) => s.history);
+  const savedPuzzles = usePuzzleStore((s) => s.savedPuzzles);
+  const replayPuzzle = usePuzzleStore((s) => s.replayPuzzle);
+  const resumePuzzle = usePuzzleStore((s) => s.resumePuzzle);
   const fileRef = useRef<HTMLInputElement>(null);
   const [dragOver, setDragOver] = useState(false);
 
@@ -113,6 +117,45 @@ export function SetupScreen() {
           </button>
         </div>
       </div>
+
+      {savedPuzzles.length > 0 && (
+        <div className="setup-card history-card">
+          <label className="grid-label">Continue</label>
+          <div className="history-list">
+            {savedPuzzles.map((entry) => {
+              const placed = entry.pieces.filter((p) => p.placed).length;
+              const pct = Math.round((placed / entry.pieces.length) * 100);
+              return (
+                <button
+                  key={entry.id}
+                  className="history-item saved-item"
+                  onClick={() => resumePuzzle(entry)}
+                >
+                  <img src={entry.thumbnail} alt="" className="history-thumb" />
+                  <span className="saved-progress">{pct}%</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {history.length > 0 && (
+        <div className="setup-card history-card">
+          <label className="grid-label">Play again</label>
+          <div className="history-list">
+            {history.map((entry) => (
+              <button
+                key={entry.id}
+                className="history-item"
+                onClick={() => replayPuzzle(entry)}
+              >
+                <img src={entry.thumbnail} alt="" className="history-thumb" />
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

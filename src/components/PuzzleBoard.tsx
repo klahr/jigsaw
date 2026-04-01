@@ -114,6 +114,7 @@ export function PuzzleBoard() {
   const cols = usePuzzleStore((s) => s.cols);
   const rows = usePuzzleStore((s) => s.rows);
   const imageDataUrl = usePuzzleStore((s) => s.imageDataUrl);
+  const phase = usePuzzleStore((s) => s.phase);
   const boardRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const trayRef = useRef<HTMLDivElement>(null);
@@ -222,12 +223,34 @@ export function PuzzleBoard() {
     const offsetX = board.x - curX;
     const offsetY = board.y - curY;
 
-    // For board pieces, set up float element immediately
+    // Find all group piece elements for group dragging
+    let groupEls: HTMLElement[] = [];
+    const groupPieces: PieceData[] = [];
+
     if (!piece.inTray) {
-      floatEl = pieceEl;
-      floatEl.classList.add('piece-dragging');
-      floatEl.style.zIndex = '10000';
-      floatEl.style.transform = `translate(${curX - overflow + liftX}px, ${curY - overflow + liftY}px) rotate(${rot}deg)`;
+      // Collect all pieces in this group
+      const gid = piece.groupId;
+      for (const p of state.pieces) {
+        if (p.groupId === gid && !p.placed) groupPieces.push(p);
+      }
+      // Find their DOM elements
+      const boardEl = boardRef.current!;
+      groupEls = groupPieces.map((p) =>
+        boardEl.querySelector(`[data-piece-id="${p.id}"]`) as HTMLElement
+      ).filter(Boolean);
+
+      for (const el of groupEls) {
+        el.classList.add('piece-dragging');
+        el.style.zIndex = '10000';
+      }
+      // Apply lift to all
+      for (const p of groupPieces) {
+        const el = groupEls.find((e) => Number(e.dataset.pieceId) === p.id);
+        if (el) {
+          el.style.transform = `translate(${p.x - overflow + liftX}px, ${p.y - overflow + liftY}px) rotate(${p.rotation}deg)`;
+        }
+      }
+      floatEl = pieceEl; // primary piece for reference
     }
 
     const activateTrayDrag = () => {
@@ -267,9 +290,26 @@ export function PuzzleBoard() {
 
       didMove = true;
       const b = toBoard(ev.clientX, ev.clientY);
-      curX = b.x - offsetX;
-      curY = b.y - offsetY;
-      floatEl.style.transform = `translate(${curX - overflow + liftX}px, ${curY - overflow + liftY}px) rotate(${rot}deg)`;
+      const newX = b.x - offsetX;
+      const newY = b.y - offsetY;
+      const moveDx = newX - curX;
+      const moveDy = newY - curY;
+      curX = newX;
+      curY = newY;
+
+      if (piece.inTray) {
+        floatEl.style.transform = `translate(${curX - overflow + liftX}px, ${curY - overflow + liftY}px) rotate(${rot}deg)`;
+      } else {
+        // Move entire group
+        for (const gp of groupPieces) {
+          gp.x += moveDx;
+          gp.y += moveDy;
+          const el = groupEls.find((e) => Number(e.dataset.pieceId) === gp.id);
+          if (el) {
+            el.style.transform = `translate(${gp.x - overflow + liftX}px, ${gp.y - overflow + liftY}px) rotate(${gp.rotation}deg)`;
+          }
+        }
+      }
     };
 
     const cleanup = () => {
@@ -287,16 +327,23 @@ export function PuzzleBoard() {
         return;
       }
 
-      floatEl.classList.remove('piece-dragging');
       const s = usePuzzleStore.getState();
+
+      // Clean up drag styling
+      if (piece.inTray) {
+        floatEl.classList.remove('piece-dragging');
+      } else {
+        for (const el of groupEls) {
+          el.classList.remove('piece-dragging');
+          el.style.zIndex = '';
+        }
+      }
 
       // Tap without moving = rotate 90°
       if (!didMove && s.enableRotation) {
         if (piece.inTray) {
           floatEl.remove();
           pieceEl.style.opacity = '';
-        } else {
-          floatEl.style.zIndex = '';
         }
         const p = s.pieces.find((pp) => pp.id === pieceId)!;
         const newRot = p.rotation + 90;
@@ -304,21 +351,13 @@ export function PuzzleBoard() {
         const willBeCorrectRot = newRot % 360 === 0;
         const nearCorrectPos = !p.inTray && Math.abs(p.x - p.correctX) < snapThreshold && Math.abs(p.y - p.correctY) < snapThreshold;
 
+        s.rotatePiece(pieceId);
         if (willBeCorrectRot && nearCorrectPos) {
-          s.rotatePiece(pieceId);
-          setTimeout(() => s.snapPiece(pieceId), 150);
-        } else {
-          s.rotatePiece(pieceId);
+          setTimeout(() => s.tryMerge(pieceId), 150);
         }
         cleanup();
         return;
       }
-
-      const snapThreshold = s.cellSize * SNAP_THRESHOLD_RATIO;
-      const p = s.pieces.find((pp) => pp.id === pieceId)!;
-      const finalX = curX;
-      const finalY = curY;
-      const isCorrectRotation = p.rotation % 360 === 0;
 
       if (piece.inTray) {
         floatEl.remove();
@@ -327,25 +366,21 @@ export function PuzzleBoard() {
 
       // Check if piece center is outside the board grid → return to tray
       const half = s.cellSize / 2;
-      const outsideBoard = (finalX + half) < 0 || (finalY + half) < 0
-        || (finalX + half) > s.boardWidth || (finalY + half) > s.boardHeight;
+      const outsideBoard = (curX + half) < 0 || (curY + half) < 0
+        || (curX + half) > s.boardWidth || (curY + half) > s.boardHeight;
 
-      if (outsideBoard) {
-        if (piece.inTray) {
-          // Was dragged from tray but missed the board — already cleaned up above
-        } else {
-          floatEl.style.zIndex = '';
-        }
+      if (outsideBoard && !piece.inTray) {
         s.returnToTray(pieceId);
-      } else if (isCorrectRotation && Math.abs(finalX - p.correctX) < snapThreshold && Math.abs(finalY - p.correctY) < snapThreshold) {
-        if (!piece.inTray) floatEl.style.zIndex = '';
-        s.movePiece(pieceId, finalX, finalY);
-        setTimeout(() => s.snapPiece(pieceId), 50);
+      } else if (outsideBoard && piece.inTray) {
+        // Missed the board from tray — piece stays in tray (no state change needed)
       } else {
-        s.movePiece(pieceId, finalX, finalY);
-        if (!piece.inTray) {
-          setTimeout(() => { floatEl!.style.zIndex = ''; }, 150);
-        }
+        // Compute delta from original position
+        const origPiece = s.pieces.find((pp) => pp.id === pieceId)!;
+        const dx = curX - origPiece.x;
+        const dy = curY - origPiece.y;
+        s.moveGroup(pieceId, dx, dy);
+        // Try merging with adjacent groups
+        setTimeout(() => s.tryMerge(pieceId), 50);
       }
 
       cleanup();
@@ -380,7 +415,7 @@ export function PuzzleBoard() {
       >
         <div
           ref={boardRef}
-          className="puzzle-board-area"
+          className={`puzzle-board-area ${phase === 'finished' ? 'puzzle-complete' : ''}`}
           style={{
             width: boardWidth,
             height: boardHeight,

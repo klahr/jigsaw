@@ -14,6 +14,7 @@ export interface PieceData {
   y: number;
   rotation: number;  // 0, 90, 180, 270
   moveOrder: number; // higher = more recently moved
+  groupId: number;   // pieces with same groupId move together
   inTray: boolean;   // still in the tray (not dragged onto board)
   placed: boolean;
 }
@@ -112,6 +113,7 @@ export function generatePieces(
         y: scatterY,
         rotation: enableRotation ? [0, 90, 180, 270][Math.floor(rand() * 4)] : 0,
         moveOrder: 0,
+        groupId: id,  // each piece starts as its own group
         inTray: true,
         placed: false,
       });
