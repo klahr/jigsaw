@@ -33,6 +33,7 @@ interface PuzzleState {
   movePiece: (id: number, x: number, y: number) => void;
   rotatePiece: (id: number) => void;
   snapPiece: (id: number) => void;
+  returnToTray: (id: number) => void;
   resetToSetup: () => void;
 }
 
@@ -152,6 +153,14 @@ export const usePuzzleStore = create<PuzzleState>()(
             endTime: allPlaced ? Date.now() : state.endTime,
           };
         });
+      },
+
+      returnToTray: (id) => {
+        set((state) => ({
+          pieces: state.pieces.map((p) =>
+            p.id === id && !p.placed ? { ...p, inTray: true } : p
+          ),
+        }));
       },
 
       resetToSetup: () => set({

@@ -54,22 +54,30 @@ const BoardPiece = memo(function BoardPiece({ piece, cellSize, overflow, pieceSi
   );
 });
 
-/** Piece in the tray (inline flow) */
-const TrayPiece = memo(function TrayPiece({ piece, cellSize, overflow, pieceSize, boardWidth, boardHeight, imageDataUrl }: PieceProps) {
+interface TrayPieceProps extends PieceProps {
+  scale: number;
+}
+
+/** Piece in the tray (inline flow, scaled) */
+const TrayPiece = memo(function TrayPiece({ piece, cellSize, overflow, pieceSize, boardWidth, boardHeight, imageDataUrl, scale }: TrayPieceProps) {
   const rot = piece.rotation;
+  const s = pieceSize * scale;
   return (
     <div
       data-piece-id={piece.id}
       className="tray-piece-wrapper"
-      style={{ width: pieceSize, height: pieceSize, flexShrink: 0 }}
+      style={{ width: s, height: s, flexShrink: 0, position: 'relative' }}
     >
       <div
         className="piece"
         style={{
           width: pieceSize,
           height: pieceSize,
-          transform: `rotate(${rot}deg)`,
-          position: 'relative',
+          transform: `translate(-50%, -50%) scale(${scale}) rotate(${rot}deg)`,
+          position: 'absolute',
+          top: '50%',
+          left: '50%',
+          transformOrigin: 'center',
         }}
       >
         <div
@@ -108,6 +116,7 @@ export function PuzzleBoard() {
   const imageDataUrl = usePuzzleStore((s) => s.imageDataUrl);
   const boardRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const trayRef = useRef<HTMLDivElement>(null);
   const [cssScale, setCssScale] = useState(1);
   const [landscape, setLandscape] = useState(false);
 
@@ -152,6 +161,15 @@ export function PuzzleBoard() {
     observer.observe(el);
     return () => observer.disconnect();
   }, [boardWidth, boardHeight, pieceSize]);
+
+  // Reset tray scroll on new game
+  const totalPieces = pieces.length;
+  useEffect(() => {
+    if (trayRef.current) {
+      trayRef.current.scrollLeft = 0;
+      trayRef.current.scrollTop = 0;
+    }
+  }, [totalPieces]);
 
   // Map client coords to board coords
   const toBoard = useCallback((clientX: number, clientY: number) => {
@@ -307,7 +325,19 @@ export function PuzzleBoard() {
         pieceEl.style.opacity = '';
       }
 
-      if (isCorrectRotation && Math.abs(finalX - p.correctX) < snapThreshold && Math.abs(finalY - p.correctY) < snapThreshold) {
+      // Check if piece center is outside the board grid → return to tray
+      const half = s.cellSize / 2;
+      const outsideBoard = (finalX + half) < 0 || (finalY + half) < 0
+        || (finalX + half) > s.boardWidth || (finalY + half) > s.boardHeight;
+
+      if (outsideBoard) {
+        if (piece.inTray) {
+          // Was dragged from tray but missed the board — already cleaned up above
+        } else {
+          floatEl.style.zIndex = '';
+        }
+        s.returnToTray(pieceId);
+      } else if (isCorrectRotation && Math.abs(finalX - p.correctX) < snapThreshold && Math.abs(finalY - p.correctY) < snapThreshold) {
         if (!piece.inTray) floatEl.style.zIndex = '';
         s.movePiece(pieceId, finalX, finalY);
         setTimeout(() => s.snapPiece(pieceId), 50);
@@ -340,6 +370,7 @@ export function PuzzleBoard() {
       ref={containerRef}
       onPointerDown={onPointerDown}
     >
+      <div className="puzzle-group">
       <div
         className="puzzle-board-wrapper"
         style={{
@@ -412,16 +443,14 @@ export function PuzzleBoard() {
 
       {/* Scrollable tray */}
       <div
+        ref={trayRef}
         className="puzzle-tray"
         style={landscape
           ? { width: scaledPiece + 8, height: scaledBoardH }
           : { height: scaledPiece + 8, width: scaledBoardW }
         }
       >
-        <div
-          className="tray-inner"
-          style={{ transform: `scale(${cssScale})`, transformOrigin: 'top left' }}
-        >
+        <div className="tray-inner">
           {trayPieces.map((piece) => (
             <TrayPiece
               key={piece.id}
@@ -432,9 +461,11 @@ export function PuzzleBoard() {
               boardWidth={boardWidth}
               boardHeight={boardHeight}
               imageDataUrl={imageDataUrl}
+              scale={cssScale}
             />
           ))}
         </div>
+      </div>
       </div>
     </div>
   );

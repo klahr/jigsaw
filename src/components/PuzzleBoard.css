@@ -8,16 +8,25 @@
   padding: 2px;
 }
 
-.puzzle-container.portrait {
-  flex-direction: column;
+.puzzle-container.portrait,
+.puzzle-container.landscape {
   align-items: center;
   justify-content: center;
 }
 
-.puzzle-container.landscape {
+.puzzle-group {
+  display: flex;
+  gap: 2px;
+}
+
+.portrait .puzzle-group {
+  flex-direction: column;
+  align-items: center;
+}
+
+.landscape .puzzle-group {
   flex-direction: row;
   align-items: center;
-  justify-content: center;
 }
 
 .puzzle-board-wrapper {
@@ -47,47 +56,47 @@
 /* Scrollable tray */
 .puzzle-tray {
   flex-shrink: 0;
-  overflow: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--board-grid) transparent;
+  display: flex;
 }
 
 .portrait .puzzle-tray {
   overflow-x: auto;
   overflow-y: hidden;
+  align-items: center;
+  touch-action: pan-x;
 }
 
 .landscape .puzzle-tray {
   overflow-y: auto;
   overflow-x: hidden;
+  justify-content: flex-start;
+  touch-action: pan-y;
 }
 
 .tray-inner {
   display: flex;
   gap: 2px;
-  padding: 4px;
 }
 
 .portrait .tray-inner {
   flex-direction: row;
   align-items: center;
   width: max-content;
+  height: 100%;
 }
 
 .landscape .tray-inner {
   flex-direction: column;
   align-items: center;
   height: max-content;
+  width: 100%;
 }
 
 .tray-piece-wrapper {
   flex-shrink: 0;
   cursor: grab;
-  touch-action: auto;
-}
-
-.puzzle-tray {
-  touch-action: pan-x pan-y;
 }
 
 /* Piece styles */
