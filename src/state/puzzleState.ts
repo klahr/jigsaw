@@ -9,6 +9,7 @@ export type Theme = 'classic' | 'dark' | 'neon';
 interface PuzzleState {
   phase: Phase;
   theme: Theme;
+  enableRotation: boolean;
   imageDataUrl: string | null;
   imageWidth: number;
   imageHeight: number;
@@ -25,10 +26,12 @@ interface PuzzleState {
   endTime: number;
 
   setTheme: (theme: Theme) => void;
+  setEnableRotation: (v: boolean) => void;
   setImage: (dataUrl: string, width: number, height: number) => void;
   setGridSize: (size: number) => void;
   startPuzzle: () => void;
   movePiece: (id: number, x: number, y: number) => void;
+  rotatePiece: (id: number) => void;
   snapPiece: (id: number) => void;
   resetToSetup: () => void;
   shuffleUnplaced: () => void;
@@ -67,6 +70,7 @@ export const usePuzzleStore = create<PuzzleState>()(
     (set, get) => ({
       phase: 'setup',
       theme: 'classic',
+      enableRotation: false,
       imageDataUrl: null,
       imageWidth: 0,
       imageHeight: 0,
@@ -87,14 +91,16 @@ export const usePuzzleStore = create<PuzzleState>()(
         document.documentElement.setAttribute('data-theme', theme);
       },
 
+      setEnableRotation: (v) => set({ enableRotation: v }),
+
       setImage: (dataUrl, width, height) => set({ imageDataUrl: dataUrl, imageWidth: width, imageHeight: height }),
 
       setGridSize: (size) => set({ gridSize: size }),
 
       startPuzzle: () => {
-        const { gridSize, imageWidth, imageHeight } = get();
+        const { gridSize, imageWidth, imageHeight, enableRotation } = get();
         const { cols, rows, cellSize, boardWidth, boardHeight } = computeGrid(gridSize, imageWidth, imageHeight);
-        const pieces = generatePieces(rows, cols, cellSize, boardWidth, boardHeight);
+        const pieces = generatePieces(rows, cols, cellSize, boardWidth, boardHeight, enableRotation);
         set({
           phase: 'playing',
           pieces,
@@ -110,12 +116,29 @@ export const usePuzzleStore = create<PuzzleState>()(
       },
 
       movePiece: (id, x, y) => {
-        set((state) => ({
-          pieces: state.pieces.map((p) =>
-            p.id === id && !p.placed ? { ...p, x, y } : p
-          ),
-          lastMovedId: id,
-        }));
+        set((state) => {
+          const order = state.moveCount + 1;
+          return {
+            pieces: state.pieces.map((p) =>
+              p.id === id && !p.placed ? { ...p, x, y, moveOrder: order } : p
+            ),
+            moveCount: order,
+            lastMovedId: id,
+          };
+        });
+      },
+
+      rotatePiece: (id) => {
+        set((state) => {
+          const order = state.moveCount + 1;
+          return {
+            pieces: state.pieces.map((p) =>
+              p.id === id && !p.placed ? { ...p, rotation: p.rotation + 90, moveOrder: order } : p
+            ),
+            moveCount: order,
+            lastMovedId: id,
+          };
+        });
       },
 
       snapPiece: (id) => {
@@ -126,7 +149,6 @@ export const usePuzzleStore = create<PuzzleState>()(
           const allPlaced = newPieces.every((p) => p.placed);
           return {
             pieces: newPieces,
-            moveCount: state.moveCount + 1,
             phase: allPlaced ? 'finished' : state.phase,
             endTime: allPlaced ? Date.now() : state.endTime,
           };
@@ -162,6 +184,7 @@ export const usePuzzleStore = create<PuzzleState>()(
       partialize: (state) => ({
         theme: state.theme,
         gridSize: state.gridSize,
+        enableRotation: state.enableRotation,
       }),
     },
   ),

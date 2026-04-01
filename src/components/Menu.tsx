@@ -13,7 +13,9 @@ export function Menu() {
   const [open, setOpen] = useState(false);
   const theme = usePuzzleStore((s) => s.theme);
   const phase = usePuzzleStore((s) => s.phase);
+  const enableRotation = usePuzzleStore((s) => s.enableRotation);
   const setTheme = usePuzzleStore((s) => s.setTheme);
+  const setEnableRotation = usePuzzleStore((s) => s.setEnableRotation);
   const resetToSetup = usePuzzleStore((s) => s.resetToSetup);
 
   return (
@@ -42,6 +44,20 @@ export function Menu() {
                   </button>
                 ))}
               </div>
+            </div>
+
+            <div className="menu-section">
+              <label className="menu-label">Rotation</label>
+              <button
+                className={`theme-btn ${enableRotation ? 'active' : ''}`}
+                onClick={() => setEnableRotation(!enableRotation)}
+                style={{ maxWidth: 100 }}
+              >
+                {enableRotation ? 'On' : 'Off'}
+              </button>
+              <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>
+                Tap a piece to rotate 90°
+              </p>
             </div>
 
             {phase !== 'setup' && (

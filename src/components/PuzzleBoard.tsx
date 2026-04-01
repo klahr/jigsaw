@@ -13,10 +13,10 @@ interface PieceProps {
   boardWidth: number;
   boardHeight: number;
   imageDataUrl: string;
-  isLast: boolean;
 }
 
-const Piece = memo(function Piece({ piece, cellSize, overflow, pieceSize, boardWidth, boardHeight, imageDataUrl, isLast }: PieceProps) {
+const Piece = memo(function Piece({ piece, cellSize, overflow, pieceSize, boardWidth, boardHeight, imageDataUrl }: PieceProps) {
+  const rot = piece.rotation;
   return (
     <div
       data-piece-id={piece.id}
@@ -24,8 +24,8 @@ const Piece = memo(function Piece({ piece, cellSize, overflow, pieceSize, boardW
       style={{
         width: pieceSize,
         height: pieceSize,
-        transform: `translate(${piece.x - overflow}px, ${piece.y - overflow}px)`,
-        zIndex: piece.placed ? 0 : (isLast ? 50 : 10),
+        transform: `translate(${piece.x - overflow}px, ${piece.y - overflow}px) rotate(${rot}deg)`,
+        zIndex: piece.placed ? 0 : piece.moveOrder + 1,
       }}
     >
       <div
@@ -71,7 +71,6 @@ export function PuzzleBoard() {
   const cols = usePuzzleStore((s) => s.cols);
   const rows = usePuzzleStore((s) => s.rows);
   const imageDataUrl = usePuzzleStore((s) => s.imageDataUrl);
-  const lastMovedId = usePuzzleStore((s) => s.lastMovedId);
   const boardRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [cssScale, setCssScale] = useState(1);
@@ -121,41 +120,73 @@ export function PuzzleBoard() {
     const liftY = -5;
     const offsetX = board.x - piece.x;
     const offsetY = board.y - piece.y;
+    const rot = piece.rotation;
 
     let curX = piece.x;
     let curY = piece.y;
+    let didMove = false;
 
     pieceEl.classList.add('piece-dragging');
     pieceEl.style.zIndex = '100';
-    pieceEl.style.transform = `translate(${curX - overflow + liftX}px, ${curY - overflow + liftY}px)`;
+    pieceEl.style.transform = `translate(${curX - overflow + liftX}px, ${curY - overflow + liftY}px) rotate(${rot}deg)`;
 
     const onMove = (ev: PointerEvent) => {
+      if (!didMove) {
+        const dx = Math.abs(ev.clientX - e.clientX);
+        const dy = Math.abs(ev.clientY - e.clientY);
+        if (dx + dy > 4) didMove = true;
+        else return;
+      }
       const b = toBoard(ev.clientX, ev.clientY);
       curX = b.x - offsetX;
       curY = b.y - offsetY;
-      pieceEl.style.transform = `translate(${curX - overflow + liftX}px, ${curY - overflow + liftY}px)`;
+      pieceEl.style.transform = `translate(${curX - overflow + liftX}px, ${curY - overflow + liftY}px) rotate(${rot}deg)`;
     };
 
     const onUp = () => {
       pieceEl.classList.remove('piece-dragging');
-      pieceEl.style.zIndex = '';
 
       const s = usePuzzleStore.getState();
+
+      // Tap without moving = rotate 90°
+      if (!didMove && s.enableRotation) {
+        pieceEl.style.zIndex = '';
+        const p = s.pieces.find((pp) => pp.id === pieceId)!;
+        const newRot = p.rotation + 90;
+        const snapThreshold = s.cellSize * SNAP_THRESHOLD_RATIO;
+        const willBeCorrectRot = newRot % 360 === 0;
+        const nearCorrectPos = Math.abs(p.x - p.correctX) < snapThreshold && Math.abs(p.y - p.correctY) < snapThreshold;
+
+        if (willBeCorrectRot && nearCorrectPos) {
+          pieceEl.style.transform = `translate(${p.correctX - overflow}px, ${p.correctY - overflow}px) rotate(${newRot}deg)`;
+          s.rotatePiece(pieceId);
+          setTimeout(() => s.snapPiece(pieceId), 150);
+        } else {
+          pieceEl.style.transform = `translate(${curX - overflow}px, ${curY - overflow}px) rotate(${newRot}deg)`;
+          setTimeout(() => s.rotatePiece(pieceId), 150);
+        }
+        document.removeEventListener('pointermove', onMove);
+        document.removeEventListener('pointerup', onUp);
+        return;
+      }
+
       const snapThreshold = s.cellSize * SNAP_THRESHOLD_RATIO;
       const p = s.pieces.find((pp) => pp.id === pieceId)!;
-
-      // Settle position: remove lift offset
       const finalX = curX;
       const finalY = curY;
+      const isCorrectRotation = p.rotation % 360 === 0;
 
-      if (Math.abs(finalX - p.correctX) < snapThreshold && Math.abs(finalY - p.correctY) < snapThreshold) {
-        // Animate settle to correct position via CSS transition
-        pieceEl.style.transform = `translate(${p.correctX - overflow}px, ${p.correctY - overflow}px)`;
+      if (isCorrectRotation && Math.abs(finalX - p.correctX) < snapThreshold && Math.abs(finalY - p.correctY) < snapThreshold) {
+        pieceEl.style.zIndex = '';
+        pieceEl.style.transform = `translate(${p.correctX - overflow}px, ${p.correctY - overflow}px) rotate(${rot}deg)`;
         setTimeout(() => s.snapPiece(pieceId), 150);
       } else {
-        // Animate drop back (remove lift) via CSS transition
-        pieceEl.style.transform = `translate(${finalX - overflow}px, ${finalY - overflow}px)`;
-        setTimeout(() => s.movePiece(pieceId, finalX, finalY), 150);
+        // Keep high z-index until state commits so it stays on top
+        pieceEl.style.transform = `translate(${finalX - overflow}px, ${finalY - overflow}px) rotate(${rot}deg)`;
+        setTimeout(() => {
+          s.movePiece(pieceId, finalX, finalY);
+          pieceEl.style.zIndex = '';
+        }, 150);
       }
 
       document.removeEventListener('pointermove', onMove);
@@ -247,7 +278,6 @@ export function PuzzleBoard() {
               boardWidth={boardWidth}
               boardHeight={boardHeight}
               imageDataUrl={imageDataUrl}
-              isLast={piece.id === lastMovedId}
             />
           ))}
         </div>
