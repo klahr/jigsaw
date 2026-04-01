@@ -1,0 +1,16 @@
+{
+  "name": "Jigsaw",
+  "short_name": "Jigsaw",
+  "description": "A jigsaw puzzle game — upload any image and play",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#faf8f4",
+  "theme_color": "#faf9f6",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

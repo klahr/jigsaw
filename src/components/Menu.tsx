@@ -1,0 +1,63 @@
+import { useState } from 'react';
+import { usePuzzleStore } from '../state/puzzleState.ts';
+import type { Theme } from '../state/puzzleState.ts';
+import './Menu.css';
+
+const THEMES: { value: Theme; label: string }[] = [
+  { value: 'classic', label: 'Classic' },
+  { value: 'dark', label: 'Dark' },
+  { value: 'neon', label: 'Neon' },
+];
+
+export function Menu() {
+  const [open, setOpen] = useState(false);
+  const theme = usePuzzleStore((s) => s.theme);
+  const phase = usePuzzleStore((s) => s.phase);
+  const setTheme = usePuzzleStore((s) => s.setTheme);
+  const resetToSetup = usePuzzleStore((s) => s.resetToSetup);
+
+  return (
+    <>
+      <button className="menu-toggle" onClick={() => setOpen(!open)} aria-label="Menu">
+        <span className="menu-bar" />
+        <span className="menu-bar" />
+        <span className="menu-bar" />
+      </button>
+
+      {open && (
+        <div className="menu-overlay" onClick={() => setOpen(false)}>
+          <div className="menu-panel" onClick={(e) => e.stopPropagation()}>
+            <h2 className="menu-title">Settings</h2>
+
+            <div className="menu-section">
+              <label className="menu-label">Theme</label>
+              <div className="theme-options">
+                {THEMES.map((t) => (
+                  <button
+                    key={t.value}
+                    className={`theme-btn ${theme === t.value ? 'active' : ''}`}
+                    onClick={() => setTheme(t.value)}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {phase !== 'setup' && (
+              <button className="menu-action" onClick={() => { resetToSetup(); setOpen(false); }}>
+                New Puzzle
+              </button>
+            )}
+
+            <div className="menu-about">
+              <p className="menu-about-text">
+                Jigsaw — upload any image and solve the puzzle.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
