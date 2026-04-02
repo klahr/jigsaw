@@ -35,8 +35,8 @@ export function generatePieces(
   rows: number,
   cols: number,
   cellSize: number,
-  boardWidth: number,
-  boardHeight: number,
+  _boardWidth: number,
+  _boardHeight: number,
   enableRotation: boolean = false,
 ): PieceData[] {
   const rand = makeRand(rows * 1000 + cols * 7 + 42);
@@ -95,10 +95,10 @@ export function generatePieces(
       const correctX = col * cellSize;
       const correctY = row * cellSize;
 
-      const trayTop = boardHeight + 10;
-      const trayHeight = Math.max(boardHeight, boardWidth) * 0.55 - 20;
-      const scatterX = cellSize * 0.3 + rand() * (boardWidth - cellSize * 1.2);
-      const scatterY = trayTop + rand() * (trayHeight - cellSize);
+      // Tray pieces don't use x/y for rendering — set far offscreen
+      // so they can never accidentally merge
+      const scatterX = -10000 - id * 1000;
+      const scatterY = -10000 - id * 1000;
 
       pieces.push({
         id: id++,

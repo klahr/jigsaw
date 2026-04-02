@@ -1,13 +1,18 @@
 import { useState, useEffect, useCallback } from 'react';
 import { usePuzzleStore } from '../state/puzzleState.ts';
+import { useTranslation } from '../i18n/useTranslation.ts';
+import { languageFlags } from '../i18n/translations.ts';
+import type { Language } from '../i18n/translations.ts';
 import type { Theme } from '../state/puzzleState.ts';
 import './Menu.css';
 
-const THEMES: { value: Theme; label: string }[] = [
-  { value: 'classic', label: 'Classic' },
-  { value: 'dark', label: 'Dark' },
-  { value: 'neon', label: 'Neon' },
+const THEMES: { value: Theme; key: 'classic' | 'dark' | 'neon' }[] = [
+  { value: 'classic', key: 'classic' },
+  { value: 'dark', key: 'dark' },
+  { value: 'neon', key: 'neon' },
 ];
+
+const LANGUAGES: Language[] = ['en', 'sv', 'es', 'de', 'fr'];
 
 export function Menu() {
   const [open, setOpen] = useState(false);
@@ -28,11 +33,12 @@ export function Menu() {
   }, []);
 
   const theme = usePuzzleStore((s) => s.theme);
+  const language = usePuzzleStore((s) => s.language);
   const phase = usePuzzleStore((s) => s.phase);
-  const enableRotation = usePuzzleStore((s) => s.enableRotation);
   const setTheme = usePuzzleStore((s) => s.setTheme);
-  const setEnableRotation = usePuzzleStore((s) => s.setEnableRotation);
+  const setLanguage = usePuzzleStore((s) => s.setLanguage);
   const resetToSetup = usePuzzleStore((s) => s.resetToSetup);
+  const t = useTranslation();
 
   return (
     <>
@@ -45,51 +51,50 @@ export function Menu() {
       {open && (
         <div className="menu-overlay" onClick={() => setOpen(false)}>
           <div className="menu-panel" onClick={(e) => e.stopPropagation()}>
-            <h2 className="menu-title">Settings</h2>
+            <h2 className="menu-title">{t.settings}</h2>
 
             <div className="menu-section">
-              <label className="menu-label">Theme</label>
+              <label className="menu-label">{t.theme}</label>
               <div className="theme-options">
-                {THEMES.map((t) => (
+                {THEMES.map((th) => (
                   <button
-                    key={t.value}
-                    className={`theme-btn ${theme === t.value ? 'active' : ''}`}
-                    onClick={() => setTheme(t.value)}
+                    key={th.value}
+                    className={`theme-btn ${theme === th.value ? 'active' : ''}`}
+                    onClick={() => setTheme(th.value)}
                   >
-                    {t.label}
+                    {t[th.key]}
                   </button>
                 ))}
               </div>
             </div>
 
             <div className="menu-section">
-              <label className="menu-label">Rotation</label>
-              <button
-                className={`theme-btn ${enableRotation ? 'active' : ''}`}
-                onClick={() => setEnableRotation(!enableRotation)}
-                style={{ maxWidth: 100 }}
-              >
-                {enableRotation ? 'On' : 'Off'}
-              </button>
-              <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>
-                Tap a piece to rotate 90°
-              </p>
+              <label className="menu-label">{t.language}</label>
+              <div className="theme-options">
+                {LANGUAGES.map((lang) => (
+                  <button
+                    key={lang}
+                    className={`theme-btn lang-btn ${language === lang ? 'active' : ''}`}
+                    onClick={() => setLanguage(lang)}
+                  >
+                    {languageFlags[lang]}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <button className="menu-action" onClick={toggleFullscreen}>
-              {isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+              {isFullscreen ? t.exitFullscreen : t.fullscreen}
             </button>
 
             {phase !== 'setup' && (
               <button className="menu-action" onClick={() => { resetToSetup(); setOpen(false); }}>
-                New Puzzle
+                {t.newPuzzle}
               </button>
             )}
 
             <div className="menu-about">
-              <p className="menu-about-text">
-                Jigsaw — upload any image and solve the puzzle.
-              </p>
+              <p className="menu-about-text">{t.aboutText}</p>
             </div>
           </div>
         </div>

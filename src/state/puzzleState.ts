@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { PieceData } from '../puzzle/generatePieces.ts';
 import { generatePieces } from '../puzzle/generatePieces.ts';
+import type { Language } from '../i18n/translations.ts';
 
 export type Phase = 'setup' | 'playing' | 'finished';
 export type Theme = 'classic' | 'dark' | 'neon';
@@ -42,6 +43,7 @@ export interface SavedPuzzle {
 interface PuzzleState {
   phase: Phase;
   theme: Theme;
+  language: Language;
   enableRotation: boolean;
   imageDataUrl: string | null;
   imageWidth: number;
@@ -61,6 +63,7 @@ interface PuzzleState {
   savedPuzzles: SavedPuzzle[];
 
   setTheme: (theme: Theme) => void;
+  setLanguage: (lang: Language) => void;
   setEnableRotation: (v: boolean) => void;
   setImage: (dataUrl: string, width: number, height: number) => void;
   setGridSize: (size: number) => void;
@@ -122,7 +125,7 @@ function mergeAdjacentGroups(pieces: PieceData[], triggerId: number, cellSize: n
     const threshold = cellSize * MERGE_THRESHOLD;
 
     for (const gp of triggerGroup) {
-      // Check 4 neighbors
+      if (gp.inTray || gp.placed) continue;
       const neighbors = [
         { dr: -1, dc: 0 }, { dr: 1, dc: 0 },
         { dr: 0, dc: -1 }, { dr: 0, dc: 1 },
@@ -132,7 +135,7 @@ function mergeAdjacentGroups(pieces: PieceData[], triggerId: number, cellSize: n
         const nr = gp.row + dr;
         const nc = gp.col + dc;
         const neighbor = result.find((p) => p.row === nr && p.col === nc);
-        if (!neighbor || neighbor.groupId === gp.groupId || neighbor.inTray) continue;
+        if (!neighbor || neighbor.groupId === gp.groupId || neighbor.inTray || neighbor.placed) continue;
 
         // Both must have same rotation for merge
         if (gp.rotation % 360 !== neighbor.rotation % 360) continue;
@@ -221,6 +224,7 @@ export const usePuzzleStore = create<PuzzleState>()(
     (set, get) => ({
       phase: 'setup',
       theme: 'classic',
+      language: 'en',
       enableRotation: false,
       imageDataUrl: null,
       imageWidth: 0,
@@ -244,6 +248,8 @@ export const usePuzzleStore = create<PuzzleState>()(
         document.documentElement.setAttribute('data-theme', theme);
       },
 
+      setLanguage: (lang) => set({ language: lang }),
+
       setEnableRotation: (v) => set({ enableRotation: v }),
 
       setImage: (dataUrl, width, height) => set({ imageDataUrl: dataUrl, imageWidth: width, imageHeight: height }),
@@ -263,6 +269,7 @@ export const usePuzzleStore = create<PuzzleState>()(
           boardWidth,
           boardHeight,
           moveCount: 0,
+          lastMovedId: -1,
           startTime: Date.now(),
           endTime: 0,
         });

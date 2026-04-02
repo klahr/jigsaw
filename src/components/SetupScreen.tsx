@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { usePuzzleStore } from '../state/puzzleState.ts';
+import { useTranslation } from '../i18n/useTranslation.ts';
 import './SetupScreen.css';
 
 const GRID_OPTIONS = [3, 4, 5, 6];
@@ -18,6 +19,7 @@ export function SetupScreen() {
   const resumePuzzle = usePuzzleStore((s) => s.resumePuzzle);
   const fileRef = useRef<HTMLInputElement>(null);
   const [dragOver, setDragOver] = useState(false);
+  const t = useTranslation();
 
   const handleFile = useCallback((file: File) => {
     if (!file.type.startsWith('image/')) return;
@@ -48,7 +50,7 @@ export function SetupScreen() {
   return (
     <div className="setup">
       <div className="setup-card">
-        <h1 className="setup-title">Jigsaw</h1>
+        <h1 className="setup-title">{t.title}</h1>
 
         <div
           className={`upload-zone ${dragOver ? 'drag-over' : ''} ${imageDataUrl ? 'has-image' : ''}`}
@@ -62,7 +64,7 @@ export function SetupScreen() {
           ) : (
             <div className="upload-prompt">
               <div className="upload-icon">+</div>
-              <p>Drop image or tap to browse</p>
+              <p>{t.dropImage}</p>
             </div>
           )}
           <input
@@ -76,7 +78,7 @@ export function SetupScreen() {
 
         <div className="setup-controls">
           <div className="grid-selector">
-            <label className="grid-label">Difficulty</label>
+            <label className="grid-label">{t.difficulty}</label>
             <div className="grid-options">
               {GRID_OPTIONS.map((n) => (
                 <button
@@ -84,26 +86,26 @@ export function SetupScreen() {
                   className={`grid-btn ${gridSize === n ? 'active' : ''}`}
                   onClick={() => setGridSize(n)}
                 >
-                  {['Easy', 'Medium', 'Hard', 'Expert'][n - 3]}
+                  {[t.easy, t.medium, t.hard, t.expert][n - 3]}
                 </button>
               ))}
             </div>
           </div>
 
           <div className="grid-selector">
-            <label className="grid-label">Rotation</label>
+            <label className="grid-label">{t.rotation}</label>
             <div className="grid-options">
               <button
                 className={`grid-btn ${!enableRotation ? 'active' : ''}`}
                 onClick={() => setEnableRotation(false)}
               >
-                Off
+                {t.off}
               </button>
               <button
                 className={`grid-btn ${enableRotation ? 'active' : ''}`}
                 onClick={() => setEnableRotation(true)}
               >
-                On
+                {t.on}
               </button>
             </div>
           </div>
@@ -113,14 +115,14 @@ export function SetupScreen() {
             disabled={!imageDataUrl}
             onClick={startPuzzle}
           >
-            Start Puzzle
+            {t.startPuzzle}
           </button>
         </div>
       </div>
 
       {savedPuzzles.length > 0 && (
         <div className="setup-card history-card">
-          <label className="grid-label">Continue</label>
+          <label className="grid-label">{t.continuePuzzles}</label>
           <div className="history-list">
             {savedPuzzles.map((entry) => {
               const placed = entry.pieces.filter((p) => p.placed).length;
@@ -142,7 +144,7 @@ export function SetupScreen() {
 
       {history.length > 0 && (
         <div className="setup-card history-card">
-          <label className="grid-label">Play again</label>
+          <label className="grid-label">{t.playAgain}</label>
           <div className="history-list">
             {history.map((entry) => (
               <button
