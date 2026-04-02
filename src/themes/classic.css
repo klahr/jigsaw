@@ -1,4 +1,1 @@
-/* Classic theme — warm, wooden board-game aesthetic */
-[data-theme='classic'] {
-  /* Uses base :root variables */
-}
+/* Classic theme — handled by shared library */

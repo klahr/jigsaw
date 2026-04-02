@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useThemeSync } from '@gr8rs/shared';
 import { usePuzzleStore } from './state/puzzleState.ts';
 import { SetupScreen } from './components/SetupScreen.tsx';
 import { PuzzleBoard } from './components/PuzzleBoard.tsx';
@@ -11,9 +12,7 @@ export function App() {
   const theme = usePuzzleStore((s) => s.theme);
   const [showWin, setShowWin] = useState(false);
 
-  useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
-  }, [theme]);
+  useThemeSync(theme);
 
   useEffect(() => {
     if (phase === 'finished') {

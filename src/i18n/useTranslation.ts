@@ -1,8 +1,9 @@
-import { usePuzzleStore } from '../state/puzzleState.ts';
-import { translations } from './translations.ts';
-import type { TranslationStrings } from './translations.ts';
+import { createUseTranslation } from '@gr8rs/shared';
+import { translations } from './translations';
+import type { TranslationStrings } from './translations';
+import { usePuzzleStore } from '../state/puzzleState';
 
-export function useTranslation(): TranslationStrings {
-  const language = usePuzzleStore((s) => s.language);
-  return translations[language];
-}
+export const useTranslation: () => TranslationStrings = createUseTranslation(
+  () => usePuzzleStore((s) => s.language),
+  translations,
+);

@@ -1,6 +1,6 @@
-export type Language = 'en' | 'sv' | 'es' | 'de' | 'fr';
+import type { Language, SharedTranslationStrings } from '@gr8rs/shared';
 
-export interface TranslationStrings {
+export interface TranslationStrings extends SharedTranslationStrings {
   // Setup
   title: string;
   dropImage: string;
@@ -10,8 +10,6 @@ export interface TranslationStrings {
   hard: string;
   expert: string;
   rotation: string;
-  on: string;
-  off: string;
   startPuzzle: string;
   continuePuzzles: string;
   playAgain: string;
@@ -23,16 +21,7 @@ export interface TranslationStrings {
   pieces: string;
   newPuzzle: string;
 
-  // Menu
-  settings: string;
-  theme: string;
-  language: string;
-  fullscreen: string;
-  exitFullscreen: string;
-  classic: string;
-  dark: string;
-  neon: string;
-  about: string;
+  // Menu (app-specific)
   aboutText: string;
 }
 
@@ -62,26 +51,26 @@ const en: TranslationStrings = {
   language: 'Language',
   fullscreen: 'Fullscreen',
   exitFullscreen: 'Exit Fullscreen',
-  classic: 'Classic',
-  dark: 'Dark',
-  neon: 'Neon',
+  themeClassic: 'Classic',
+  themeDark: 'Dark',
+  themeNeon: 'Neon',
   about: 'About',
-  aboutText: 'Jigsaw — upload any image and solve the puzzle.',
+  aboutText: 'Jigsaw \u2014 upload any image and solve the puzzle.',
 };
 
 const sv: TranslationStrings = {
   title: 'Pussel',
-  dropImage: 'Släpp en bild eller tryck för att bläddra',
-  difficulty: 'Svårighet',
-  easy: 'Lätt',
+  dropImage: 'Sl\u00e4pp en bild eller tryck f\u00f6r att bl\u00e4ddra',
+  difficulty: 'Sv\u00e5righet',
+  easy: 'L\u00e4tt',
   medium: 'Medel',
-  hard: 'Svår',
+  hard: 'Sv\u00e5r',
   expert: 'Expert',
   rotation: 'Rotation',
-  on: 'På',
+  on: 'P\u00e5',
   off: 'Av',
   startPuzzle: 'Starta pussel',
-  continuePuzzles: 'Fortsätt',
+  continuePuzzles: 'Forts\u00e4tt',
   playAgain: 'Spela igen',
 
   puzzleComplete: 'Pussel klart!',
@@ -90,34 +79,34 @@ const sv: TranslationStrings = {
   pieces: 'Bitar',
   newPuzzle: 'Nytt pussel',
 
-  settings: 'Inställningar',
+  settings: 'Inst\u00e4llningar',
   theme: 'Tema',
-  language: 'Språk',
-  fullscreen: 'Helskärm',
-  exitFullscreen: 'Stäng helskärm',
-  classic: 'Klassisk',
-  dark: 'Mörk',
-  neon: 'Neon',
+  language: 'Spr\u00e5k',
+  fullscreen: 'Helsk\u00e4rm',
+  exitFullscreen: 'St\u00e4ng helsk\u00e4rm',
+  themeClassic: 'Klassisk',
+  themeDark: 'M\u00f6rk',
+  themeNeon: 'Neon',
   about: 'Om',
-  aboutText: 'Pussel — ladda upp en bild och lägg pusslet.',
+  aboutText: 'Pussel \u2014 ladda upp en bild och l\u00e4gg pusslet.',
 };
 
 const es: TranslationStrings = {
   title: 'Rompecabezas',
   dropImage: 'Suelta una imagen o toca para buscar',
   difficulty: 'Dificultad',
-  easy: 'Fácil',
+  easy: 'F\u00e1cil',
   medium: 'Medio',
-  hard: 'Difícil',
+  hard: 'Dif\u00edcil',
   expert: 'Experto',
-  rotation: 'Rotación',
-  on: 'Sí',
+  rotation: 'Rotaci\u00f3n',
+  on: 'S\u00ed',
   off: 'No',
   startPuzzle: 'Iniciar puzzle',
   continuePuzzles: 'Continuar',
   playAgain: 'Jugar de nuevo',
 
-  puzzleComplete: '¡Puzzle completado!',
+  puzzleComplete: '\u00a1Puzzle completado!',
   time: 'Tiempo',
   moves: 'Movimientos',
   pieces: 'Piezas',
@@ -128,11 +117,11 @@ const es: TranslationStrings = {
   language: 'Idioma',
   fullscreen: 'Pantalla completa',
   exitFullscreen: 'Salir de pantalla completa',
-  classic: 'Clásico',
-  dark: 'Oscuro',
-  neon: 'Neón',
+  themeClassic: 'Cl\u00e1sico',
+  themeDark: 'Oscuro',
+  themeNeon: 'Ne\u00f3n',
   about: 'Acerca de',
-  aboutText: 'Rompecabezas — sube cualquier imagen y resuelve el puzzle.',
+  aboutText: 'Rompecabezas \u2014 sube cualquier imagen y resuelve el puzzle.',
 };
 
 const de: TranslationStrings = {
@@ -152,7 +141,7 @@ const de: TranslationStrings = {
 
   puzzleComplete: 'Puzzle fertig!',
   time: 'Zeit',
-  moves: 'Züge',
+  moves: 'Z\u00fcge',
   pieces: 'Teile',
   newPuzzle: 'Neues Puzzle',
 
@@ -161,17 +150,17 @@ const de: TranslationStrings = {
   language: 'Sprache',
   fullscreen: 'Vollbild',
   exitFullscreen: 'Vollbild beenden',
-  classic: 'Klassisch',
-  dark: 'Dunkel',
-  neon: 'Neon',
-  about: 'Über',
-  aboutText: 'Puzzle — lade ein Bild hoch und löse das Puzzle.',
+  themeClassic: 'Klassisch',
+  themeDark: 'Dunkel',
+  themeNeon: 'Neon',
+  about: '\u00dcber',
+  aboutText: 'Puzzle \u2014 lade ein Bild hoch und l\u00f6se das Puzzle.',
 };
 
 const fr: TranslationStrings = {
   title: 'Puzzle',
-  dropImage: 'Déposez une image ou appuyez pour parcourir',
-  difficulty: 'Difficulté',
+  dropImage: 'D\u00e9posez une image ou appuyez pour parcourir',
+  difficulty: 'Difficult\u00e9',
   easy: 'Facile',
   medium: 'Moyen',
   hard: 'Difficile',
@@ -183,30 +172,22 @@ const fr: TranslationStrings = {
   continuePuzzles: 'Continuer',
   playAgain: 'Rejouer',
 
-  puzzleComplete: 'Puzzle terminé !',
+  puzzleComplete: 'Puzzle termin\u00e9 !',
   time: 'Temps',
   moves: 'Coups',
-  pieces: 'Pièces',
+  pieces: 'Pi\u00e8ces',
   newPuzzle: 'Nouveau puzzle',
 
-  settings: 'Paramètres',
-  theme: 'Thème',
+  settings: 'Param\u00e8tres',
+  theme: 'Th\u00e8me',
   language: 'Langue',
-  fullscreen: 'Plein écran',
-  exitFullscreen: 'Quitter le plein écran',
-  classic: 'Classique',
-  dark: 'Sombre',
-  neon: 'Néon',
-  about: 'À propos',
-  aboutText: 'Puzzle — téléchargez une image et résolvez le puzzle.',
+  fullscreen: 'Plein \u00e9cran',
+  exitFullscreen: 'Quitter le plein \u00e9cran',
+  themeClassic: 'Classique',
+  themeDark: 'Sombre',
+  themeNeon: 'N\u00e9on',
+  about: '\u00c0 propos',
+  aboutText: 'Puzzle \u2014 t\u00e9l\u00e9chargez une image et r\u00e9solvez le puzzle.',
 };
 
 export const translations: Record<Language, TranslationStrings> = { en, sv, es, de, fr };
-
-export const languageFlags: Record<Language, string> = {
-  en: '\u{1F1EC}\u{1F1E7}',
-  sv: '\u{1F1F8}\u{1F1EA}',
-  es: '\u{1F1EA}\u{1F1F8}',
-  de: '\u{1F1E9}\u{1F1EA}',
-  fr: '\u{1F1EB}\u{1F1F7}',
-};

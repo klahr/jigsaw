@@ -2,10 +2,9 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { PieceData } from '../puzzle/generatePieces.ts';
 import { generatePieces } from '../puzzle/generatePieces.ts';
-import type { Language } from '../i18n/translations.ts';
+import type { Language, ThemeName } from '@gr8rs/shared';
 
 export type Phase = 'setup' | 'playing' | 'finished';
-export type Theme = 'classic' | 'dark' | 'neon';
 
 export interface PuzzleHistory {
   id: number;
@@ -42,7 +41,7 @@ export interface SavedPuzzle {
 
 interface PuzzleState {
   phase: Phase;
-  theme: Theme;
+  theme: ThemeName;
   language: Language;
   enableRotation: boolean;
   imageDataUrl: string | null;
@@ -62,7 +61,7 @@ interface PuzzleState {
   history: PuzzleHistory[];
   savedPuzzles: SavedPuzzle[];
 
-  setTheme: (theme: Theme) => void;
+  setTheme: (theme: ThemeName) => void;
   setLanguage: (lang: Language) => void;
   setEnableRotation: (v: boolean) => void;
   setImage: (dataUrl: string, width: number, height: number) => void;
